@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es-EC">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>OXYGAS · Reporte anual de ventas</title>
+<style>
+:root{color-scheme:light;--brand:#0053AD;--ink:#152335;--muted:#536477;--rule:#D6E0EA;--tint:#F0F5FB}
+*{box-sizing:border-box}body{margin:0;background:#E8EDF3;color:var(--ink);font:14px Arial,Helvetica,sans-serif;line-height:1.4}
+[hidden]{display:none!important}
+.toolbar{max-width:1120px;margin:24px auto 14px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:12px}
+.toolbar-label{font-size:13px;color:var(--muted);font-weight:600}
+.button{border:1px solid transparent;border-radius:7px;padding:11px 16px;font:600 14px Arial,sans-serif;cursor:pointer;color:white;background:var(--brand)}
+.button.secondary{color:var(--brand);background:white;border-color:#A8C2DE}
+.button:focus-visible{outline:3px solid #FF9019;outline-offset:2px}
+.paper{max-width:1120px;margin:0 auto 36px;background:white;border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 26px #172B4010;padding:28px 32px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-bottom:14px;border-bottom:3px solid var(--brand)}
+.wordmark{color:var(--brand);font-size:30px;font-weight:900;letter-spacing:-1.4px;line-height:1}
+.wordmark small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;margin-top:6px;font-weight:600}
+.heading{text-align:right}
+h1{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:750;letter-spacing:-.4px}
+.period{color:var(--muted);font-size:12px}.period strong{color:var(--ink)}
+.demo-label{margin:12px 0 0;padding:7px 10px;border:1px solid #C98925;background:#FFF5E1;color:#7F4A00;font-weight:700;font-size:12px}
+.summary{display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:12px;margin:17px 0 16px}
+.metric{border:1px solid var(--rule);border-top:3px solid #B5C9DF;border-radius:5px;padding:10px 12px;min-width:0}
+.metric:first-child{border-top-color:var(--brand);background:var(--tint)}
+.metric-label,.metric-sub{font-size:11px;color:var(--muted)}
+.metric-value{font-size:25px;font-weight:800;color:var(--brand);line-height:1.2;margin:3px 0 3px;font-variant-numeric:tabular-nums}
+.metric-name{font-size:15px;font-weight:750;color:var(--ink);line-height:1.25;margin:4px 0 3px;overflow-wrap:anywhere}
+.metric .small-value{font-size:13px;color:var(--brand);font-weight:700}
+.section-header{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 7px;gap:12px}
+h2{font-size:15px;line-height:1.3;margin:0}.section-header span{color:var(--muted);font-size:11px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--rule)}
+thead th{color:#fff;background:var(--brand);font-size:10px;font-weight:700;white-space:nowrap}
+thead th:first-child{width:14%;text-align:left;padding-left:10px}
+thead th:last-child{width:11%}
+tbody th,tfoot th{text-align:left;padding-left:10px;font-weight:600}
+tbody tr:nth-child(even){background:#F5F8FC}
+tbody td:last-child{font-weight:700;color:#174B83;background:#E9F1FA}
+tfoot td,tfoot th{font-weight:800;color:#063E7B;background:#DCEAF8;border-top:2px solid var(--brand);border-bottom:0}
+.foot{border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:14px;color:var(--muted);font-size:10px;padding-top:11px;margin-top:17px}
+.empty{padding:22px;text-align:center;background:var(--tint);color:var(--muted)}
+.start{max-width:760px;margin:44px auto 20px;padding:28px;background:white;border-radius:12px;border:1px solid var(--rule);box-shadow:0 8px 26px #172B4010}
+.start h1{margin:14px 0 6px}.start p{color:var(--muted)}.start .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+textarea{display:block;width:100%;min-height:100px;resize:vertical;padding:11px;border-radius:6px;border:1px solid #A8C2DE;font:13px monospace;color:var(--ink)}
+.start label{display:block;font-size:13px;font-weight:700;margin:20px 0 6px}
+.error{padding:10px 12px;background:#FFF0EF;color:#A32222;border:1px solid #E9B2AE;border-radius:6px;margin-top:14px;font-size:13px}
+@media(max-width:760px){.paper{margin:0 10px 24px;padding:18px}.header{align-items:flex-start;flex-direction:column;gap:10px}.heading{text-align:left}.summary{grid-template-columns:1fr}.table-wrap table{min-width:730px}.start{margin:16px 10px}.toolbar{margin:12px auto}.foot{flex-wrap:wrap}}
+@page{size:A4 landscape;margin:11mm 12mm}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  .screen-only{display:none!important}
+  .paper{max-width:none;width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}
+  .header{flex-direction:row;align-items:center;padding-bottom:11px}.heading{text-align:right}
+  .summary{grid-template-columns:1.05fr 1fr 1fr;margin:13px 0 12px}
+  .metric{padding:8px 11px}
+  .table-wrap{overflow:visible}.table-wrap table{min-width:0}
+  table{font-size:10.5px}thead th{font-size:9.5px}th,td{padding:6px 5px}
+  thead{display:table-header-group}tfoot{display:table-footer-group}
+  tr,.metric,.header{break-inside:avoid}
+  .foot{margin-top:12px;padding-top:9px}
+}
+</style>
+</head>
+<body>
+<section class="start screen-only" id="start">
+  <div class="wordmark">OXYGAS</div>
+  <h1>Visor de impresión</h1>
+  <p>Abre el reporte desde Glide o pega los datos del reporte para verificar el formato.</p>
+  <label for="raw">Datos del reporte</label>
+  <textarea id="raw" placeholder="Pega aquí el contenido de Datos_Reporte_Impresion"></textarea>
+  <div class="actions">
+    <button class="button" type="button" id="load">Visualizar reporte</button>
+    <button class="button secondary" type="button" id="demo">Probar con datos ficticios</button>
+  </div>
+  <div id="error" class="error" role="alert" hidden></div>
+</section>
+<div class="toolbar screen-only" id="toolbar" hidden>
+  <span class="toolbar-label">Vista previa · A4 horizontal</span>
+  <button class="button" type="button" id="print">Imprimir / Guardar PDF</button>
+</div>
+<main class="paper" id="report" hidden>
+  <header class="header">
+    <div class="wordmark">OXYGAS<small>CONTROL COMERCIAL</small></div>
+    <div class="heading">
+      <h1>Reporte anual de ventas</h1>
+      <div class="period">Año del reporte: <strong id="year"></strong> &nbsp;·&nbsp; Emisión: <span id="issued"></span></div>
+    </div>
+  </header>
+  <div class="demo-label" id="demoLabel" hidden>DATOS FICTICIOS · DOCUMENTO DE PRUEBA</div>
+  <section class="summary" aria-label="Indicadores anuales">
+    <div class="metric">
+      <div class="metric-label">Cilindros despachados</div>
+      <div class="metric-value" id="total"></div>
+      <div class="metric-sub" id="monthCount"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Mes de mayor volumen</div>
+      <div class="metric-name" id="peakMonth"></div>
+      <div class="small-value" id="peakMonthQty"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Producto más despachado</div>
+      <div class="metric-name" id="peakProduct"></div>
+      <div class="small-value" id="peakProductQty"></div>
+    </div>
+  </section>
+  <div class="section-header"><h2>Detalle mensual por producto</h2><span>Unidades: cilindros</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Mes</th><th scope="col">Oxígeno</th><th scope="col">Acetileno</th><th scope="col">Argón</th><th scope="col">CO₂</th><th scope="col">Nitrógeno</th><th scope="col">Medicinal</th><th scope="col">Agamix</th><th scope="col">GLP</th><th scope="col">Total</th></tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="totals"></tfoot>
+    </table>
+  </div>
+  <footer class="foot"><span>Fuente: Sistema OXYGAS · Ventas</span><span id="coverage"></span></footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const products=["Oxígeno","Acetileno","Argón","CO₂","Nitrógeno","Medicinal","Agamix","GLP"];
+const months=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const fmt=n=>new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(n);
+const percent=(n,t)=>t?new Intl.NumberFormat("es-EC",{maximumFractionDigits:1,minimumFractionDigits:1}).format(100*n/t)+"%":"—";
+const sum=a=>a.reduce((s,n)=>s+n,0);
+const normal=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function int(raw,label){
+  const t=String(raw??"").trim();
+  if(!/^\d+$/.test(t)&&!/^\d{1,3}(?:[,. \u00a0\u202f]\d{3})+$/.test(t))throw new Error("Valor inválido en "+label+": "+(t||"vacío"));
+  const v=Number(t.replace(/[^\d]/g,""));
+  if(!Number.isSafeInteger(v)||v<0)throw new Error("Cantidad fuera de rango en "+label);
+  return v;
+}
+function parse(raw){
+  if(typeof raw!=="string"||!raw.trim())throw new Error("No se recibieron datos del reporte.");
+  if(raw.length>10000)throw new Error("El reporte anual supera el tamaño previsto.");
+  const result=raw.split(";").map(t=>t.trim()).filter(Boolean).map((line,i)=>{
+    const a=line.split("|").map(s=>s.trim());
+    if(a.length!==12)throw new Error("Fila "+(i+1)+": se esperaban 12 valores y se recibieron "+a.length+".");
+    const year=int(a[0],"año"); const month=int(a[1],"mes");
+    if(year<1900||year>2200||month<1||month>12)throw new Error("Año o mes inválido en fila "+(i+1)+".");
+    if(normal(a[2])!==normal(months[month-1]))throw new Error("El nombre del mes no coincide con el número en fila "+(i+1)+".");
+    const quantities=a.slice(3,11).map((s,j)=>int(s,months[month-1]+" · "+products[j]));
+    const total=int(a[11],months[month-1]+" · total");
+    if(!Number.isSafeInteger(sum(quantities))||sum(quantities)!==total)throw new Error("El total de "+months[month-1]+" no coincide con los productos. Revisa los datos en Glide.");
+    return {year,month,name:months[month-1],quantities,total};
+  });
+  if(result.length<1||result.length>12)throw new Error("Se esperaba entre 1 y 12 meses.");
+  if(new Set(result.map(r=>r.year)).size!==1)throw new Error("El reporte contiene varios años.");
+  if(new Set(result.map(r=>r.month)).size!==result.length)throw new Error("El reporte contiene meses repetidos.");
+  return result.sort((a,b)=>a.month-b.month);
+}
+function cell(tr,tag,value){const el=document.createElement(tag);el.textContent=value;if(tag==="th")el.scope="row";tr.append(el);}
+function peak(items,key,label){
+  const max=Math.max(...items.map(x=>x[key]));
+  const ties=items.filter(x=>x[key]===max);
+  if(max===0)return {label:"Sin volumen",value:0};
+  return {label:ties.length===1?ties[0].name:(ties.length===2?ties.map(x=>x.name).join(" / "):"Empate · "+ties.length+" "+label),value:max};
+}
+function render(data,demo=false){
+  const totals=products.map((_,i)=>sum(data.map(r=>r.quantities[i])));
+  const total=sum(totals);
+  if(!Number.isSafeInteger(total))throw new Error("El total anual supera el rango de valores permitido.");
+  $("year").textContent=data[0].year;
+  $("issued").textContent=new Intl.DateTimeFormat("es-EC",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"America/Guayaquil"}).format(new Date());
+  $("total").textContent=fmt(total);
+  $("monthCount").textContent=data.filter(r=>r.total>0).length+" de "+data.length+" meses mostrados con volumen";
+  const pm=peak(data,"total","meses"), pp=peak(products.map((name,i)=>({name,total:totals[i]})),"total","productos");
+  $("peakMonth").textContent=pm.label;
+  $("peakMonthQty").textContent=fmt(pm.value)+" cilindros"+(total?" · "+percent(pm.value,total):"");
+  $("peakProduct").textContent=pp.label;
+  $("peakProductQty").textContent=fmt(pp.value)+" cilindros"+(total?" · "+percent(pp.value,total):"");
+  $("rows").replaceChildren();
+  data.forEach(r=>{const tr=document.createElement("tr");cell(tr,"th",r.name);r.quantities.forEach(n=>cell(tr,"td",fmt(n)));cell(tr,"td",fmt(r.total));$("rows").append(tr)});
+  const tr=document.createElement("tr");cell(tr,"th","Total");totals.forEach(n=>cell(tr,"td",fmt(n)));cell(tr,"td",fmt(total));$("totals").replaceChildren(tr);
+  $("coverage").textContent=data.length===12?"12 meses incluidos":"Meses incluidos: "+data.length+" · Solo registros recibidos";
+  $("demoLabel").hidden=!demo;
+  document.title="OXYGAS · Reporte anual "+data[0].year+(demo?" · Prueba":"");
+  $("start").hidden=true;$("error").hidden=true;$("report").hidden=false;$("toolbar").hidden=false;
+}
+function load(raw,demo=false){
+  try{render(parse(raw),demo);return true;}
+  catch(e){$("error").textContent=e.message;$("error").hidden=false;$("start").hidden=false;$("report").hidden=true;$("toolbar").hidden=true;return false;}
+}
+const demoData=[
+  "2026|10|Octubre|120|40|12|28|9|16|2|18|245",
+  "2026|11|Noviembre|105|34|11|19|5|14|3|17|208",
+  "2026|12|Diciembre|90|42|20|21|8|10|4|15|210"
+].join(";");
+$("load").addEventListener("click",()=>load($("raw").value));
+$("demo").addEventListener("click",()=>load(demoData,true));
+$("print").addEventListener("click",()=>window.print());
+const hash=new URLSearchParams(location.hash.slice(1));
+if(hash.has("d")){
+  const data=hash.get("d");
+  if(load(data)){
+    // Remove the fragment from the visible URL/history where supported.
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  }
+}
+</script>
+</body>
+</html>
