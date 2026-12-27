@@ -144,10 +144,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <label class="check"><input type="checkbox" value="graficos"><span>Gráficos estadísticos<small>Opcional; las tablas siempre se pueden imprimir.</small></span></label>
     </div>
     <div id="compareControls" hidden>
-      <h3>Meses a comparar</h3>
-      <label class="field" for="base">Mes base</label><select id="base"></select>
-      <label class="field" for="compare">Mes comparado</label><select id="compare"></select>
-      <p>Se muestran solamente meses completos y cerrados.</p>
+      <h3>Configurar comparación</h3>
+      <label class="field" for="compareMode">Tipo de comparación</label>
+      <select id="compareMode"><option value="average" selected>Mes vs. promedio anterior</option><option value="pair">Mes vs. otro mes</option></select>
+      <label class="field" for="compare">Mes analizado</label><select id="compare"></select>
+      <div id="averageFields">
+        <label class="field" for="averageMonths">Meses anteriores para el promedio</label><select id="averageMonths"></select>
+        <p id="baselineInfo" class="status"></p>
+      </div>
+      <div id="pairFields" hidden><label class="field" for="base">Mes base</label><select id="base"></select></div>
+      <p>Solo meses completos y cerrados dentro del rango elegido en Glide. El mes analizado no se incluye en su propio promedio.</p>
     </div>
     <hr>
     <button class="primary" id="printBottom" disabled>Imprimir / Guardar PDF</button>
@@ -312,22 +318,44 @@ function showPresentations(d){
   }
   if(d.meses.some(partial))note(s,"* Mes parcial, en curso o futuro.");
 }
-function diffCells(x,a,b){
-  const before=qty(x,a),after=qty(x,b),diff=after-before,cls=diff>0?"pos":diff<0?"neg":"zero";
-  return [fmt(before),fmt(after),val(sign(diff),cls),val(before>0?sign(diff/before*100,dec)+" %":"—",cls)];
+function previousMonths(d,target){
+  return closed(d).filter(m=>m.mes<target);
+}
+function baselineMonths(d,target){
+  const available=previousMonths(d,target);
+  const n=Number($("averageMonths").value);
+  return Number.isInteger(n)&&n>0 ? available.slice(-n) : available;
+}
+function diffCells(x,baseline,target,average){
+  const before=totalIn(x,baseline)/baseline.length;
+  const after=qty(x,target),diff=after-before,cls=diff>0?"pos":diff<0?"neg":"zero";
+  return [average?dec(before):fmt(before),fmt(after),val(sign(diff,average?dec:fmt),cls),val(before>0?sign(diff/before*100,dec)+" %":"—",cls)];
 }
 function showComparison(d){
-  const complete=closed(d);
-  const s=section("Comparación mensual","Cambios en cilindros despachados; la variación porcentual se calcula respecto al mes base.");
-  const a=complete.find(m=>m.mes===$("base").value),b=complete.find(m=>m.mes===$("compare").value);
-  if(!a||!b||a.mes>=b.mes){note(s,"Selecciona dos meses completos y cerrados, con el mes base anterior al comparado.");return}
-  const h=["Producto",monthShort(a.mes),monthShort(b.mes),"Diferencia","Variación"];
-  table(s,h,[...d.productos.map(g=>r([g.nombre,...diffCells(g,a,b)])),r(["Total",...diffCells(d,a,b)],true)]);
+  const complete=closed(d),average=$("compareMode").value!=="pair";
+  const b=complete.find(m=>m.mes===$("compare").value);
+  const a=complete.find(m=>m.mes===$("base").value);
+  const baseline=b?(average?baselineMonths(d,b.mes):a&&a.mes<b.mes?[a]:[]):[];
+  const title=average?"Mes vs. promedio de meses anteriores":"Comparación entre dos meses";
+  if(!b||!baseline.length){
+    const s=section(title,"Se necesitan al menos dos meses completos y cerrados dentro del rango.");
+    note(s,"Amplía las fechas en Glide para incluir el mes analizado y los meses anteriores.");return;
+  }
+  const n=baseline.length;
+  const baselineLabel=n===1?month(baseline[0].mes):month(baseline[0].mes)+" – "+month(baseline.at(-1).mes);
+  const s=section(title,average?
+    "Mes analizado: "+month(b.mes)+" · Promedio base de "+n+" "+(n===1?"mes":"meses")+": "+baselineLabel+".":
+    "Mes base: "+month(a.mes)+" · Mes analizado: "+month(b.mes)+".");
+  const h=["Producto",average?"Promedio ("+n+" "+(n===1?"mes":"meses")+")":monthShort(a.mes),monthShort(b.mes),"Diferencia","Variación"];
+  table(s,h,[...d.productos.map(g=>r([g.nombre,...diffCells(g,baseline,b,average)])),r(["Total",...diffCells(d,baseline,b,average)],true)]);
   for(const g of d.productos){
     subtitle(s,g.nombre+" · comparación por presentación");
-    table(s,["Presentación",...h.slice(1)],[...pres(g).map(p=>r([short(p,g),...diffCells(p,a,b)])),r(["Total",...diffCells(g,a,b)],true)]);
+    table(s,["Presentación",...h.slice(1)],[...pres(g).map(p=>r([short(p,g),...diffCells(p,baseline,b,average)])),r(["Total",...diffCells(g,baseline,b,average)],true)]);
   }
-  note(s,"—: no se calcula una variación porcentual cuando el mes base tiene cero cilindros. Un aumento o disminución no confirma errores de registro.");
+  note(s,average?
+    "Promedio = cilindros registrados en los meses base ÷ número de meses. Se incluyen meses con cero registros; se excluye el mes analizado. Diferencia y variación calculadas sobre el promedio sin redondear.":
+    "Diferencia = cilindros del mes analizado menos los del mes base.");
+  note(s,"—: no se calcula la variación porcentual cuando el valor base es cero. Un cambio no confirma errores de registro.");
 }
 function showAverage(d){
   const ms=closed(d);
@@ -378,10 +406,35 @@ function render(){
   $("printTop").disabled=$("printBottom").disabled=!checked.size;
 }
 function setStatus(text,kind){$("status").textContent=text;$("status").className="status"+(kind?" "+kind:"")}
+function fillSelect(id,options,preferred){
+  const sel=$(id);sel.replaceChildren();
+  for(const [value,label] of options){const o=el("option",label);o.value=value;sel.append(o)}
+  sel.value=options.some(([value])=>value===preferred)?preferred:(options[0]?.[0]??"");
+}
+function syncComparison(){
+  if(!state)return;
+  const target=$("compare").value,available=previousMonths(state.d,target);
+  const a=$("base"),count=$("averageMonths");
+  fillSelect("base",available.map(m=>[m.mes,month(m.mes)]),available.at(-1)?.mes??"");
+  const opts=[["0","Todos los anteriores ("+available.length+")"]];
+  for(let n=1;n<available.length;n++)opts.push([String(n),"Últimos "+n+" "+(n===1?"mes":"meses")]);
+  fillSelect("averageMonths",opts,count.value||"0");
+  updateComparisonInfo();
+}
+function updateComparisonInfo(){
+  if(!state)return;
+  const average=$("compareMode").value!=="pair";
+  $("averageFields").hidden=!average;$("pairFields").hidden=average;
+  const base=baselineMonths(state.d,$("compare").value);
+  $("baselineInfo").textContent=base.length?
+    base.length+" "+(base.length===1?"mes":"meses")+": "+month(base[0].mes)+(base.length>1?" – "+month(base.at(-1).mes):""):
+    "No hay meses anteriores completos dentro del rango.";
+}
 function refreshComparison(){
   const ms=closed(state.d);
-  for(const id of ["base","compare"]){$(id).replaceChildren();for(const m of ms){const o=el("option",month(m.mes));o.value=m.mes;$(id).append(o)}}
-  if(ms.length>=2){$("base").value=ms.at(-2).mes;$("compare").value=ms.at(-1).mes}
+  fillSelect("compare",ms.slice(1).map(m=>[m.mes,month(m.mes)]),ms.at(-1)?.mes??"");
+  $("averageMonths").value="0";
+  syncComparison();
 }
 function load(text,demo=false){
   try{
@@ -414,7 +467,9 @@ $("pasteBtn").addEventListener("click",async()=>{
 $("loadBtn").addEventListener("click",()=>load($("payload").value));
 $("demoBtn").addEventListener("click",()=>load(demo(),true));
 for(const c of checkboxes())c.addEventListener("change",render);
-for(const id of ["base","compare"])$(id).addEventListener("change",render);
+$("base").addEventListener("change",render);
+$("compare").addEventListener("change",()=>{syncComparison();render()});
+for(const id of ["compareMode","averageMonths"])$(id).addEventListener("change",()=>{updateComparisonInfo();render()});
 for(const id of ["printTop","printBottom"])$(id).addEventListener("click",()=>{if(state&&checkboxes().some(c=>c.checked))window.print()});
 </script>
 </body>
