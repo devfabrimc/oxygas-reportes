@@ -267,13 +267,18 @@ function validate(input){
   }
   assert(d.productos.reduce((s,g)=>s+g.cilindros,0)===d.cilindros,"La suma de productos no coincide con el total.");
   for(let i=0;i<expected.length;i++) assert(d.productos.reduce((s,g)=>s+g.meses[i].cilindros,0)===d.meses[i].cilindros,"Los totales por mes no coinciden.");
-  if(selected.length) assert(d.productos.every(g=>selected.includes(g.nombre)),"Hay productos que no coinciden con los filtros.");
+  // Compatibilidad con el selector antiguo por gas y el actual por Producto_ID.
+  const selection=new Set(selected.map(v=>v.trim()));
+  if(selection.size) assert(
+    d.productos.every(g=>g.presentaciones.every(p=>selection.has(g.nombre)||selection.has(p.id))),
+    "Hay presentaciones que no coinciden con los filtros. Vuelve a copiar los datos desde Glide."
+  );
   let clientData=null,clientError="";
   if(input.clientesProducto!=null){
     try{clientData=validateClients(input.clientesProducto,d)}
     catch(error){clientError=error.message||"Los datos de clientes no coinciden."}
   }
-  return {d,selected:[...new Set(selected)],clientData,clientError};
+  return {d,selected:[...selection],clientData,clientError};
 }
 function validateClients(c,d){
   assert(c&&c.ok===true,c?.mensaje||"No se pudieron calcular los datos de clientes.");
@@ -569,8 +574,10 @@ function render(){
   const {d,selected,demo}=state;
   $("period").textContent=day(d.desde)+" — "+day(d.hasta);
   $("issued").textContent="Emisión: "+day(today().replaceAll("-",""));
+  const selectionLabels=new Map(d.productos.flatMap(g=>[[g.nombre,g.nombre],...g.presentaciones.map(p=>[p.id,p.nombre])]));
+  const labels=selected.map(key=>selectionLabels.get(key)??(key+" (sin registros)"));
   $("scope").textContent=(demo?"DATOS FICTICIOS · ":"")+
-    "Productos: "+(selected.length?selected.join(", "):"Todos los incluidos por los datos de Glide")+
+    "Productos: "+(labels.length?labels.join(", "):"Todos los incluidos por los datos de Glide")+
     " · "+fmt(d.cilindros)+" cilindros registrados";
   $("sections").replaceChildren();
   for(const c of checkboxes())if(clientKeys.has(c.value)){c.disabled=!state.clientData;if(c.disabled)c.checked=false}
