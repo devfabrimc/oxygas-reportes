@@ -115,6 +115,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:760px){.workspace{display:flex;flex-direction:column}.controls,.preview{width:100%}.top-brand img{width:100px}.top-name{font-size:14px}.top .primary{font-size:12px;padding:8px}.report-brand{flex-wrap:wrap}.report-brand h1{font-size:21px}.controls{padding:16px}.paper{padding:15px}.barrow{grid-template-columns:72px minmax(0,1fr) 44px}}
 @page{size:A4 landscape;margin:11mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff!important;font-size:11pt}.screen-only,.top,.controls,.empty{display:none!important}.workspace{display:block;padding:0;margin:0;max-width:none}.preview{width:100%;max-width:none}.paper{display:block!important;padding:0;margin:0;border:0;border-radius:0;box-shadow:none}.report-head{margin:0 0 11px;padding-bottom:10px;break-inside:avoid;flex-wrap:nowrap}.report-brand img{width:140px}.report-brand h1{font-size:21px}.metadata{text-align:right}.scope{font-size:10.5px;margin-bottom:12px;padding:7px 9px}.section{margin:13px 0 0;break-inside:auto}.section-title{font-size:16px;break-after:avoid;page-break-after:avoid}.section-note,.sub-title{break-after:avoid;page-break-after:avoid}.section-note,.mini-note{font-size:10px;margin-bottom:6px}.sub-title{font-size:13px;margin:11px 0 4px}.table-wrap{overflow:visible!important;border:0;border-radius:0;margin:6px 0 9px}.table-wrap table{border:1px solid #aebed1;table-layout:auto}.table-wrap th,.table-wrap td{font-size:12px;padding:6px 7px}.table-wrap th:first-child,.table-wrap td:first-child{padding-left:9px}.table-wrap td{border-bottom:1px solid #becddd}.table-wrap th{font-size:11px}.table-wrap thead{display:table-header-group}.table-wrap tbody{display:table-row-group}.table-wrap tr{break-inside:avoid;page-break-inside:avoid}.chart-grid{grid-template-columns:1fr 1fr}.chart-card{break-inside:avoid;padding:9px}.barrow{margin:5px 0}.footer{font-size:9px;margin-top:12px;break-inside:avoid}.print-only{display:block}}
+
+.client-table th:first-child,.client-table td:first-child{width:42%;min-width:190px;overflow-wrap:anywhere}.client-table td:first-child{font-size:12px}.client-table .group-label{color:var(--muted)}
+@media print{.client-table th:first-child,.client-table td:first-child{width:40%;min-width:0}.client-table td:first-child{font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -141,7 +144,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <label class="check"><input type="checkbox" value="presentaciones" checked><span>Detalle por presentación<small>Gas, capacidad y mes.</small></span></label>
       <label class="check"><input type="checkbox" value="comparacion" checked><span>Comparación mensual<small>Diferencias y variaciones por gas y presentación.</small></span></label>
       <label class="check"><input type="checkbox" value="abastecimiento" checked><span>Promedio mensual<small>Referencia histórica de abastecimiento.</small></span></label>
+      <label class="check"><input type="checkbox" value="clientesProducto" disabled><span>Clientes por producto<small>Principales compradores de cada gas.</small></span></label>
+      <label class="check"><input type="checkbox" value="clientesPresentacion" disabled><span>Clientes por presentación<small>Quién compra cada capacidad.</small></span></label>
+      <label class="check"><input type="checkbox" value="clientesVariacion" disabled><span>Variación por cliente<small>Clientes con los mayores cambios de consumo.</small></span></label>
       <label class="check"><input type="checkbox" value="graficos"><span>Gráficos estadísticos<small>Opcional; las tablas siempre se pueden imprimir.</small></span></label>
+    </div>
+    <div id="clientControls" hidden>
+      <h3>Listas de clientes</h3>
+      <label class="field" for="clientLimit">Clientes por lista</label>
+      <select id="clientLimit"><option value="5">5 principales</option><option value="10" selected>10 principales</option><option value="20">20 principales</option><option value="0">Todos los clientes</option></select>
+      <p>Los demás se agrupan como «Otros clientes», para conservar el total. Se muestran aparte los cilindros sin cliente identificado.</p>
     </div>
     <div id="compareControls" hidden>
       <h3>Configurar comparación</h3>
@@ -239,7 +251,44 @@ function validate(input){
   assert(d.productos.reduce((s,g)=>s+g.cilindros,0)===d.cilindros,"La suma de productos no coincide con el total.");
   for(let i=0;i<expected.length;i++) assert(d.productos.reduce((s,g)=>s+g.meses[i].cilindros,0)===d.meses[i].cilindros,"Los totales por mes no coinciden.");
   if(selected.length) assert(d.productos.every(g=>selected.includes(g.nombre)),"Hay productos que no coinciden con los filtros.");
-  return {d,selected:[...new Set(selected)]};
+  let clientData=null,clientError="";
+  if(input.clientesProducto!=null){
+    try{clientData=validateClients(input.clientesProducto,d)}
+    catch(error){clientError=error.message||"Los datos de clientes no coinciden."}
+  }
+  return {d,selected:[...new Set(selected)],clientData,clientError};
+}
+function validateClients(c,d){
+  assert(c&&c.ok===true,c?.mensaje||"No se pudieron calcular los datos de clientes.");
+  assert(c.cilindros===d.cilindros&&c.clientes===d.clientes&&c.cilindrosSinCliente===d.cilindrosSinCliente,"Los totales de clientes no coinciden con el reporte.");
+  assert(Array.isArray(c.meses)&&c.meses.length===d.meses.length&&c.meses.every((m,i)=>m===d.meses[i].mes),"Los meses de clientes no coinciden.");
+  assert(cnt(c.nombresEnConflicto),"El conteo de nombres no es válido.");
+  function verifyList(list,g){
+    assert(Array.isArray(list),"Falta una lista de clientes.");
+    for(const x of list){
+      assert(typeof x.nombre==="string"&&x.nombre.trim()&&typeof x.identificado==="boolean"&&cnt(x.cilindros)&&x.cilindros>0&&cnt(x.despachos)&&x.despachos<=x.cilindros,"Una fila de cliente no es válida.");
+      assert(Array.isArray(x.meses)&&x.meses.length===c.meses.length&&x.meses.every(cnt)&&x.meses.reduce((a,b)=>a+b,0)===x.cilindros,"Los meses de un cliente no coinciden con sus cilindros.");
+    }
+    assert(list.filter(x=>x.identificado).length===g.clientes&&list.filter(x=>!x.identificado).length<=1,"Los clientes únicos no coinciden con el reporte.");
+    assert(list.reduce((sum,x)=>sum+x.cilindros,0)===g.cilindros,"La suma de clientes no coincide con el producto.");
+    for(let i=0;i<c.meses.length;i++)assert(list.reduce((sum,x)=>sum+x.meses[i],0)===g.meses[i].cilindros,"El detalle mensual por cliente no coincide.");
+  }
+  assert(Array.isArray(c.productos)&&c.productos.length===d.productos.length,"Faltan productos en los datos de clientes.");
+  const names=new Set(),ids=new Set();let unknown=0;
+  for(const g of c.productos){
+    const b=d.productos.find(x=>x.nombre===g.nombre);
+    assert(b&&!names.has(g.nombre)&&g.cilindros===b.cilindros,"Hay productos de clientes que no coinciden.");
+    names.add(g.nombre);verifyList(g.clientes,b);
+    unknown+=g.clientes.filter(x=>!x.identificado).reduce((sum,x)=>sum+x.cilindros,0);
+    assert(Array.isArray(g.presentaciones)&&g.presentaciones.length===b.presentaciones.length,"Faltan presentaciones de clientes.");
+    for(const p of g.presentaciones){
+      const base=b.presentaciones.find(x=>x.id===p.id);
+      assert(base&&!ids.has(p.id)&&p.cilindros===base.cilindros&&p.nombre===base.nombre,"Una presentación de clientes no coincide.");
+      ids.add(p.id);verifyList(p.clientes,base);
+    }
+  }
+  assert(unknown===d.cilindrosSinCliente,"Los clientes sin identificar no coinciden.");
+  return c;
 }
 let state=null;
 function el(tag,text,cls){
@@ -252,7 +301,7 @@ function section(title,desc){
 function subtitle(parent,text){parent.append(el("h3",text,"sub-title"))}
 function table(parent,headers,rows,opts={}){
   if(!rows.length){note(parent,"Sin movimientos registrados para esta sección.");return}
-  const wrap=el("div",undefined,"table-wrap");const t=el("table",undefined,opts.summary?"summary-table":undefined);
+  const wrap=el("div",undefined,"table-wrap");const t=el("table",undefined,opts.clients?"client-table":opts.summary?"summary-table":undefined);
   const thead=el("thead"),hr=el("tr");headers.forEach(h=>hr.append(el("th",h)));thead.append(hr);t.append(thead);
   const body=el("tbody");
   rows.forEach(r=>{
@@ -370,6 +419,84 @@ function showAverage(d){
   }
   note(s,"Este promedio describe registros históricos, no pedidos futuros ni una recomendación automática de compra. Verifica que el historial del intervalo esté completo.");
 }
+const clientKeys=new Set(["clientesProducto","clientesPresentacion","clientesVariacion"]);
+function limitClients(list,sort){
+  const ordered=list.filter(x=>x.identificado).sort(sort);
+  const unknown=list.filter(x=>!x.identificado);
+  const n=Number($("clientLimit").value);
+  const visible=Number.isInteger(n)&&n>0?ordered.slice(0,n):ordered;
+  return {visible,others:ordered.slice(visible.length),unknown};
+}
+function summedClients(list,nombre){
+  return {nombre,cilindros:list.reduce((sum,x)=>sum+x.cilindros,0),despachos:null,
+    meses:state.clientData.meses.map((m,i)=>list.reduce((sum,x)=>sum+x.meses[i],0))};
+}
+function rankedList(parent,group,base){
+  const {visible,others,unknown}=limitClients(group.clientes,(a,b)=>b.cilindros-a.cilindros||a.nombre.localeCompare(b.nombre,"es"));
+  const make=x=>r([x.nombre,fmt(x.cilindros),pct(x.cilindros,base.cilindros),x.despachos===null?"—":fmt(x.despachos)]);
+  table(parent,["Cliente","Cilindros","Participación","Despachos"],[
+    ...visible.map(make),
+    ...(others.length?[make(summedClients(others,"Otros clientes ("+others.length+")"))]:[]),
+    ...unknown.map(make),
+    r(["Total",fmt(base.cilindros),pct(base.cilindros,base.cilindros),fmt(base.despachos)],true)
+  ],{emph:1,clients:true});
+}
+function clientNote(s){
+  if(state.clientData.nombresEnConflicto)note(s,"Hay "+state.clientData.nombresEnConflicto+" clientes con nombres diferentes en los registros recibidos. Se conserva un nombre por identificador.");
+  note(s,"La participación corresponde al total de cada producto o presentación. —: no se informa un total de despachos para el grupo Otros clientes.");
+}
+function showClientProducts(d){
+  if(!state.clientData)return;
+  const s=section("Clientes por producto","Principales compradores, ordenados por cilindros del período.");
+  for(const g of state.clientData.productos){
+    const b=d.productos.find(x=>x.nombre===g.nombre);
+    subtitle(s,g.nombre+" · "+fmt(g.cilindros)+" cilindros");
+    rankedList(s,g,b);
+  }
+  clientNote(s);
+}
+function showClientPresentations(d){
+  if(!state.clientData)return;
+  const s=section("Clientes por presentación","Consumo por gas y capacidad, ordenado por cilindros del período.");
+  for(const g of state.clientData.productos){
+    const b=d.productos.find(x=>x.nombre===g.nombre);
+    for(const p of [...g.presentaciones].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}))){
+      const base=b.presentaciones.find(x=>x.id===p.id);
+      subtitle(s,p.nombre+" · "+fmt(p.cilindros)+" cilindros");
+      rankedList(s,p,base);
+    }
+  }
+  clientNote(s);
+}
+function showClientVariation(d){
+  if(!state.clientData)return;
+  const ms=closed(d),avg=$("compareMode").value!=="pair";
+  const target=ms.find(m=>m.mes===$("compare").value),base=ms.find(m=>m.mes===$("base").value);
+  const baseline=target?(avg?baselineMonths(d,target.mes):base&&base.mes<target.mes?[base]:[]):[];
+  if(!target||!baseline.length){
+    section("Variación por cliente","Amplía el período para incluir el mes analizado y al menos un mes anterior completo y cerrado.");
+    return;
+  }
+  const n=baseline.length;
+  const label=n===1?month(baseline[0].mes):month(baseline[0].mes)+" – "+month(baseline.at(-1).mes);
+  const s=section("Variación por cliente","Mes analizado: "+month(target.mes)+" · "+(avg?"Promedio base ("+n+" "+(n===1?"mes":"meses")+"): ":"Mes base: ")+label+". Ordenado por magnitud del cambio en cilindros.");
+  const h=["Cliente",avg?"Promedio ("+n+" "+(n===1?"mes":"meses")+")":monthShort(base.mes),monthShort(target.mes),"Diferencia","Variación"];
+  function series(c){return {meses:state.clientData.meses.map((m,i)=>({mes:m,cilindros:c.meses[i]}))}}
+  function change(c){const x=series(c);return qty(x,target)-totalIn(x,baseline)/n}
+  const make=c=>r([c.nombre,...diffCells(series(c),baseline,target,avg)]);
+  for(const g of state.clientData.productos){
+    const b=d.productos.find(x=>x.nombre===g.nombre);
+    subtitle(s,g.nombre);
+    const {visible,others,unknown}=limitClients(g.clientes,(a,b)=>Math.abs(change(b))-Math.abs(change(a))||b.cilindros-a.cilindros||a.nombre.localeCompare(b.nombre,"es"));
+    table(s,h,[
+      ...visible.map(make),
+      ...(others.length?[make(summedClients(others,"Otros clientes ("+others.length+")"))]:[]),
+      ...unknown.map(make),
+      r(["Total",...diffCells(b,baseline,target,avg)],true)
+    ],{clients:true});
+  }
+  note(s,"—: no se calcula el porcentaje cuando el valor base es cero. El cambio de consumo no demuestra un error de registro; contrasta los documentos si encuentras una diferencia llamativa.");
+}
 function chart(parent,title,items,limit=max(items)){
   const card=el("div",undefined,"chart-card");card.append(el("h3",title));
   for(const x of items){
@@ -387,7 +514,7 @@ function showCharts(d){
   chart(grid,"Cilindros por producto",d.productos.map(g=>({label:g.nombre,value:g.cilindros})));s.append(grid);
   note(s,"Azul: mes completo y cerrado. Naranja: mes parcial o en curso. Gris: mes futuro.");
 }
-const renderers={resumen:showSummary,productos:showProducts,mensual:showMonthly,presentaciones:showPresentations,comparacion:showComparison,abastecimiento:showAverage,graficos:showCharts};
+const renderers={resumen:showSummary,productos:showProducts,mensual:showMonthly,presentaciones:showPresentations,comparacion:showComparison,abastecimiento:showAverage,graficos:showCharts,clientesProducto:showClientProducts,clientesPresentacion:showClientPresentations,clientesVariacion:showClientVariation};
 const checkboxes=()=>[...$("options").querySelectorAll("input[type=checkbox]")];
 function render(){
   if(!state)return;
@@ -398,11 +525,13 @@ function render(){
     "Productos: "+(selected.length?selected.join(", "):"Todos los incluidos por los datos de Glide")+
     " · "+fmt(d.cilindros)+" cilindros registrados";
   $("sections").replaceChildren();
-  const checked=new Set(checkboxes().filter(c=>c.checked).map(c=>c.value));
-  for(const key of ["resumen","graficos","productos","mensual","presentaciones","comparacion","abastecimiento"])if(checked.has(key))renderers[key](d);
+  for(const c of checkboxes())if(clientKeys.has(c.value)){c.disabled=!state.clientData;if(c.disabled)c.checked=false}
+  const checked=new Set(checkboxes().filter(c=>c.checked&&!c.disabled).map(c=>c.value));
+  for(const key of ["resumen","graficos","productos","mensual","presentaciones","comparacion","abastecimiento","clientesProducto","clientesPresentacion","clientesVariacion"])if(checked.has(key))renderers[key](d);
   if(!checked.size) note($("sections"),"Selecciona al menos una sección para imprimir.");
   $("paper").hidden=false;$("empty").hidden=true;
-  $("compareControls").hidden=!checked.has("comparacion")||closed(d).length<2;
+  $("compareControls").hidden=(!checked.has("comparacion")&&!checked.has("clientesVariacion"))||closed(d).length<2;
+  $("clientControls").hidden=!state.clientData||![...checked].some(key=>clientKeys.has(key));
   $("printTop").disabled=$("printBottom").disabled=!checked.size;
 }
 function setStatus(text,kind){$("status").textContent=text;$("status").className="status"+(kind?" "+kind:"")}
@@ -442,8 +571,8 @@ function load(text,demo=false){
     assert(text.length<=5_000_000,"El conjunto de datos es demasiado grande. Reduce el período.");
     const data=validate(JSON.parse(text.trim()));
     state={...data,demo};$("payload").value="";$("manual").open=false;
-    refreshComparison();render();setStatus(demo?"Datos de demostración, no corresponden a OXYGAS.":"Datos recibidos y totales verificados.","good");
-  }catch(error){state=null;$("paper").hidden=true;$("empty").hidden=false;$("compareControls").hidden=true;$("printTop").disabled=$("printBottom").disabled=true;setStatus(error.message||"No se pudieron cargar los datos.","error");return false}
+    refreshComparison();render();setStatus(demo?"Datos de demostración, no corresponden a OXYGAS.":state.clientError?"Datos generales verificados. Clientes no disponibles: "+state.clientError:state.clientData?"Datos y detalle de clientes verificados.":"Datos recibidos y totales verificados. El paquete no incluye el detalle de clientes.",state.clientError?"error":"good");
+  }catch(error){state=null;$("paper").hidden=true;$("empty").hidden=false;$("compareControls").hidden=true;$("clientControls").hidden=true;for(const c of checkboxes())if(clientKeys.has(c.value)){c.disabled=true;c.checked=false}$("printTop").disabled=$("printBottom").disabled=true;setStatus(error.message||"No se pudieron cargar los datos.","error");return false}
   return true;
 }
 function demo(){
@@ -470,6 +599,7 @@ for(const c of checkboxes())c.addEventListener("change",render);
 $("base").addEventListener("change",render);
 $("compare").addEventListener("change",()=>{syncComparison();render()});
 for(const id of ["compareMode","averageMonths"])$(id).addEventListener("change",()=>{updateComparisonInfo();render()});
+$("clientLimit").addEventListener("change",render);
 for(const id of ["printTop","printBottom"])$(id).addEventListener("click",()=>{if(state&&checkboxes().some(c=>c.checked))window.print()});
 </script>
 </body>
